@@ -1,0 +1,6 @@
+import { cn } from "@/components/ui/cn";
+
+/** Full-width section gutter used across the landing page. */
+export function Container({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("mx-auto w-full max-w-[1680px] px-5 sm:px-8 lg:px-12 2xl:px-16", className)}>{children}</div>;
+}

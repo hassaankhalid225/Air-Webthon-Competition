@@ -1,26 +1,423 @@
 @import "tailwindcss";
 
+/* Theme is driven by data-theme on <html>, never by the OS colour scheme. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------------------------------------------------------------------------
+   Colour roles. Light is the default; dark is designed, not inverted.
+   --------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --paper: #f6f4ee;
+  --surface: #fdfcf9;
+  --sunken: #eeebe3;
+  --ink: #14161a;
+  --ink-2: #2b2e34;
+  --muted: #5b5f66;
+  --faint: #8a8d93;
+  --line: #e2ded4;
+  --line-strong: #cbc6b9;
+
+  --accent: #0e7c5a;
+  --accent-hover: #0a6649;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefe5;
+  --accent-soft-ink: #0b5e44;
+
+  --warn: #8a5300;
+  --warn-soft: #f6e7c8;
+  --danger: #b42318;
+  --danger-hover: #951c13;
+  --danger-soft: #fbe3df;
+  --ok: #1d6b3f;
+  --ok-soft: #e1efe3;
+  --info: #2d5b86;
+  --info-soft: #e1eaf3;
+
+  --chat: #e7f3ea;
+  --night: #14161a;
+  --night-2: #1f2226;
+  --night-ink: #f1efe9;
+  --night-muted: #a9adb3;
+  --night-accent: #5fd3a6;
+  --chat-ink: #1b2b22;
+  --focus: #0e7c5a;
+  --backdrop: rgb(20 22 26 / 0.45);
+
+  --shadow-1: 0 1px 0 rgb(20 22 26 / 0.04), 0 1px 2px rgb(20 22 26 / 0.05);
+  --shadow-2: 0 1px 0 rgb(20 22 26 / 0.04), 0 8px 24px -12px rgb(20 22 26 / 0.18);
+  --shadow-3: 0 2px 0 rgb(20 22 26 / 0.03), 0 24px 60px -28px rgb(20 22 26 / 0.35);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: #0f1113;
+  --surface: #16191c;
+  --sunken: #0b0d0e;
+  --ink: #edebe5;
+  --ink-2: #d4d2cc;
+  --muted: #a2a6ac;
+  --faint: #767a80;
+  --line: #262a2f;
+  --line-strong: #383d43;
+
+  --accent: #3dbf91;
+  --accent-hover: #5bd1a6;
+  --accent-ink: #052419;
+  --accent-soft: #123528;
+  --accent-soft-ink: #8fe0bf;
+
+  --warn: #e8b562;
+  --warn-soft: #33270f;
+  --danger: #f2877c;
+  --danger-hover: #f6a198;
+  --danger-soft: #3a1815;
+  --ok: #7fd39b;
+  --ok-soft: #14301f;
+  --info: #93b8de;
+  --info-soft: #182736;
+
+  --chat: #173126;
+  --night: #1a1d20;
+  --night-2: #23272b;
+  --night-ink: #f1efe9;
+  --night-muted: #a9adb3;
+  --night-accent: #5fd3a6;
+  --chat-ink: #dcefe3;
+  --focus: #3dbf91;
+  --backdrop: rgb(0 0 0 / 0.6);
+
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-2: 0 1px 0 rgb(255 255 255 / 0.02), 0 10px 28px -14px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 1px 0 rgb(255 255 255 / 0.03), 0 28px 60px -28px rgb(0 0 0 / 0.85);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-chat: var(--chat);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-ink: var(--night-ink);
+  --color-night-muted: var(--night-muted);
+  --color-night-accent: var(--night-accent);
+  --color-chat-ink: var(--chat-ink);
+  --color-backdrop: var(--backdrop);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-card: 14px;
+  --radius-field: 10px;
+  --radius-chip: 999px;
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------------------------------------------------------------------------
+   Base
+   --------------------------------------------------------------------------- */
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--accent-soft-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: var(--backdrop);
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Utilities
+   --------------------------------------------------------------------------- */
+@utility hairline {
+  border: 1px solid var(--line);
+}
+
+@utility paper-grain {
+  background-image: radial-gradient(rgb(20 22 26 / 0.045) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@utility ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--line) 31px,
+    var(--line) 32px
+  );
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Landing: headline reveal + swoosh
+   --------------------------------------------------------------------------- */
+.reveal-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.reveal-line > span {
+  display: inline-block;
+  transform: translateY(105%);
+  animation: line-up 900ms var(--ease-out-soft) forwards;
+  animation-delay: calc(120ms + var(--i, 0) * 110ms);
+}
+
+.reveal-line.has-swoosh {
+  padding-bottom: 0.42em;
+  margin-bottom: -0.24em;
+}
+
+@keyframes line-up {
+  to {
+    transform: translateY(0);
+  }
+}
+
+.swoosh {
+  position: absolute;
+  left: -0.06em;
+  right: -0.1em;
+  bottom: -0.27em;
+  width: calc(100% + 0.16em);
+  height: 0.22em;
+  overflow: visible;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.swoosh path {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  animation: draw 700ms var(--ease-out-soft) 950ms forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.fade-up {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: fade-up 700ms var(--ease-out-soft) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes fade-up {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Landing: chat -> order transformation (hero visual)
+   --------------------------------------------------------------------------- */
+.hv [data-step] {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: fade-up 520ms var(--ease-out-soft) forwards;
+}
+
+.hv [data-step="1"] { animation-delay: 500ms; }
+.hv [data-step="2"] { animation-delay: 1100ms; }
+.hv [data-step="3"] { animation-delay: 1700ms; }
+.hv [data-step="4"] { animation-delay: 2300ms; }
+
+.hv .typing-label {
+  animation: label-out 300ms ease forwards;
+  animation-delay: 2500ms;
+  color: var(--accent);
+}
+
+.hv .online-label {
+  opacity: 0;
+  animation: fill-in 300ms ease forwards;
+  animation-delay: 2650ms;
+}
+
+@keyframes label-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* extracted spans get marked, in sequence, after the chat lands */
+.hv mark {
+  background: transparent;
+  color: inherit;
+  border-radius: 4px;
+  box-shadow: inset 0 -0.18em 0 transparent;
+  animation: mark-in 500ms var(--ease-out-soft) forwards;
+  animation-delay: calc(3000ms + var(--m, 0) * 260ms);
+}
+
+@keyframes mark-in {
+  to {
+    background: color-mix(in oklab, var(--accent) 16%, transparent);
+    box-shadow: inset 0 -0.14em 0 color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+}
+
+.hv .scan {
+  opacity: 0;
+  transform: translateY(0);
+  animation: scan 1300ms var(--ease-out-soft) 2900ms forwards;
+}
+
+@keyframes scan {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(var(--scan-h, 260px)); }
+}
+
+.hv .order-card {
+  opacity: 0;
+  transform: translateY(24px) scale(0.98);
+  animation: card-in 800ms var(--ease-out-soft) 4300ms forwards;
+}
+
+@keyframes card-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hv [data-fill] {
+  opacity: 0;
+  transform: translateX(-6px);
+  animation: fill-in 420ms var(--ease-out-soft) forwards;
+  animation-delay: calc(4700ms + var(--f, 0) * 140ms);
+}
+
+@keyframes fill-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hv .stamp {
+  opacity: 0;
+  transform: rotate(-8deg) scale(1.6);
+  animation: stamp 520ms cubic-bezier(0.2, 1.4, 0.4, 1) 6400ms forwards;
+}
+
+@keyframes stamp {
+  60% { opacity: 1; }
+  to {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+.hv .status-swap-a {
+  animation: swap-out 300ms ease forwards;
+  animation-delay: 6500ms;
+}
+.hv .status-swap-b {
+  opacity: 0;
+  animation: fill-in 360ms var(--ease-out-soft) forwards;
+  animation-delay: 6650ms;
+}
+
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion: show every end state immediately.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hv .typing-label {
+    display: none;
+  }
 }
