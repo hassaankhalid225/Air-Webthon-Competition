@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { ClipboardPaste, PackageOpen, SearchX } from "lucide-react";
+import { ClipboardPaste, FileDown, PackageOpen, SearchX } from "lucide-react";
 import { OrdersFilterBar } from "@/components/orders/orders-filter-bar";
 import { ordersHref } from "@/components/orders/orders-href";
 import { OrdersList } from "@/components/orders/orders-list";
-import { LinkButton } from "@/components/ui/button";
+import { buttonClasses, LinkButton } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Notice } from "@/components/ui/notice";
@@ -46,9 +46,29 @@ export default async function OrdersPage({
             <span className="font-medium text-ink-2 tabular">{formatNumber(counts.shipped)}</span> on the road
           </p>
         </div>
-        <LinkButton href="/app/capture" className="self-start sm:self-auto">
-          <ClipboardPaste aria-hidden /> Paste a chat
-        </LinkButton>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          {counts.confirmed > 0 ? (
+            <a
+              href="/api/export/orders?status=confirmed"
+              download
+              className={buttonClasses({ variant: "secondary" })}
+              title="Courier-ready sheet of pakka orders (TCS, Leopards, PostEx bulk upload)"
+            >
+              <FileDown aria-hidden /> Courier CSV ({formatNumber(counts.confirmed)})
+            </a>
+          ) : (
+            <span
+              aria-disabled="true"
+              className={buttonClasses({ variant: "secondary", className: "cursor-not-allowed opacity-50" })}
+              title="No pakka orders to export yet"
+            >
+              <FileDown aria-hidden /> Courier CSV
+            </span>
+          )}
+          <LinkButton href="/app/capture">
+            <ClipboardPaste aria-hidden /> Paste a chat
+          </LinkButton>
+        </div>
       </header>
 
       <Notice />
