@@ -1,6 +1,7 @@
 import { LogOut, MapPin } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/components/ui/cn";
+import { initials } from "@/lib/format";
 
 export type ShellUser = {
   name: string;
@@ -8,15 +9,6 @@ export type ShellUser = {
   role: "owner" | "staff";
   shop: { name: string; city: string };
 };
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 export function RoleChip({ role, className }: { role: ShellUser["role"]; className?: string }) {
   return (
@@ -41,7 +33,7 @@ export function Avatar({ name, className }: { name: string; className?: string }
         className,
       )}
     >
-      {initials(name) || "?"}
+      {initials(name)}
     </span>
   );
 }

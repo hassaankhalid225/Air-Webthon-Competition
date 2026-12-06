@@ -9,6 +9,14 @@ export function formatPKR(amount: number | null | undefined): string {
   return n < 0 ? `-Rs ${numberFmt.format(-n)}` : `Rs ${numberFmt.format(n)}`;
 }
 
+/** "Ayesha Tariq Khan" -> "AK", "Bilal" -> "BI", "" -> "?" */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const letters = parts.length > 1 ? `${parts[0][0]}${parts[parts.length - 1][0]}` : parts[0].slice(0, 2);
+  return letters.toUpperCase();
+}
+
 export function formatNumber(n: number): string {
   return numberFmt.format(n);
 }
@@ -69,17 +77,28 @@ export function waLink(phone: string | null | undefined, text: string): string {
   return intl ? `https://wa.me/${intl}?${q}` : `https://wa.me/?${q}`;
 }
 
+function stripSlash(url: string): string {
+  return url.replace(/\/+$/, "");
+}
+
+/**
+ * Env-only base URL (no request available). NEXT_PUBLIC_APP_URL wins; preview deployments use
+ * their own VERCEL_URL so links never point at production. Pages should prefer requestBaseUrl().
+ */
 export function appBaseUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_APP_URL;
-  if (explicit) return explicit.replace(/\/+$/, "");
-  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  if (vercel) return `https://${vercel.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  if (explicit) return stripSlash(explicit);
+  const host =
+    process.env.VERCEL_ENV === "preview"
+      ? (process.env.VERCEL_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL)
+      : (process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL);
+  if (host) return `https://${stripSlash(host.replace(/^https?:\/\//, ""))}`;
   return "http://localhost:3000";
 }
 
-/** Public customer confirmation page URL. */
-export function confirmUrl(token: string): string {
-  return `${appBaseUrl()}/c/${encodeURIComponent(token)}`;
+/** Public customer confirmation page URL. Pass the request origin when you have it. */
+export function confirmUrl(token: string, baseUrl: string = appBaseUrl()): string {
+  return `${stripSlash(baseUrl)}/c/${encodeURIComponent(token)}`;
 }
 
 /** Message sellers send on WhatsApp with the confirmation link. */
@@ -89,12 +108,14 @@ export function confirmMessage(opts: {
   code: string;
   total: number;
   token: string;
+  /** Origin the link should use (defaults to appBaseUrl()). */
+  baseUrl?: string;
 }): string {
   return [
     `Assalam o alaikum ${opts.customerName}!`,
     `${opts.shopName} se aap ka order ${opts.code} (${formatPKR(opts.total)}, Cash on Delivery) tayyar hai.`,
     `Please is link par order pakka karein ya address theek karein:`,
-    confirmUrl(opts.token),
+    confirmUrl(opts.token, opts.baseUrl),
     `Shukriya!`,
   ].join("\n");
 }

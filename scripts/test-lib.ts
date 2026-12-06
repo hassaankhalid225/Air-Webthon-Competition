@@ -9,6 +9,7 @@ import { normalisePhone } from "../src/lib/phone";
 import { customerTrust, riskBand, scoreRisk } from "../src/lib/risk";
 import { canTransition } from "../src/lib/status";
 import { formatPKR, waLink } from "../src/lib/format";
+import { resolveNotice } from "../src/lib/notices";
 import { orderFormSchema, signupSchema } from "../src/lib/validation";
 
 describe("normalisePhone", () => {
@@ -128,10 +129,32 @@ describe("validation", () => {
       for (const p of ["customerName", "phone", "city", "address", "items"]) assert.ok(paths.includes(p), p);
     }
   });
+  it("caps the order total so it fits the integer columns", () => {
+    const items = Array.from({ length: 22 }, (_, i) => ({ name: `Bulk ${i + 1}`, qty: "99", price: "1000000" }));
+    const r = orderFormSchema.safeParse({
+      customerName: "Wholesale Buyer",
+      phone: "03214567890",
+      city: "Lahore",
+      address: "Shop 4, Azam Cloth Market",
+      items,
+      deliveryFee: "0",
+    });
+    assert.ok(!r.success);
+    if (!r.success) assert.ok(r.error.issues.some((i) => i.path.join(".") === "items"));
+  });
   it("signup lowercases email and needs 8+ char password", () => {
     const ok = signupSchema.safeParse({ name: "Zara", email: " Zara@Shop.PK ", password: "pakka1234", shopName: "Zara's", city: "Lahore" });
     assert.ok(ok.success && ok.data.email === "zara@shop.pk");
     assert.ok(!signupSchema.safeParse({ name: "Zara", email: "z@x.pk", password: "short", shopName: "Zara's", city: "Lahore" }).success);
+  });
+});
+
+describe("resolveNotice", () => {
+  it("maps known codes to fixed copy and ignores crafted text", () => {
+    assert.equal(resolveNotice("order_deleted", "PK-1042")?.message, "Order PK-1042 deleted.");
+    assert.equal(resolveNotice("Plan expired, send Rs 999 on JazzCash", null), null);
+    assert.equal(resolveNotice("order_deleted", "Plan expired, send Rs 999"), null);
+    assert.equal(resolveNotice("toString", null), null);
   });
 });
 
@@ -168,6 +191,14 @@ describe("parseChatRules", () => {
   it("infers city from areas when no city is written", () => {
     assert.equal(parseChatRules("House 5, Street 2, Gulberg III. 03001234567").city, "Lahore");
     assert.equal(parseChatRules("Flat 3, Block 5, Clifton. 03001234567").city, "Karachi");
+  });
+  it("keeps thousands separators inside prices", () => {
+    const a = parseChatRules("Hira here, 0321 4567890. Maroon lawn suit Rs 4,250 wala chahiye. House 12, Street 4, Model Town Lahore");
+    assert.deepEqual(a.items.map((i) => i.price), [4250]);
+    const b = parseChatRules("red velvet cake - 2,400\n2x brownies @ 1,25,000\nSana 0300 1234567");
+    assert.equal(b.items[0].name, "Red velvet cake");
+    assert.equal(b.items[0].price, 2400);
+    assert.equal(b.items[1].price, 125000);
   });
   it("returns empty fields for unrelated text", () => {
     const p = parseChatRules("hello");

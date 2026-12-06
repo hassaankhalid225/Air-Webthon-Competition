@@ -61,6 +61,9 @@ export const orderItemSchema = z.object({
   price: intIn("Price", 1, 1_000_000),
 });
 
+/** Highest order total (PKR) one order may carry; keeps totals well inside Postgres int4. */
+export const MAX_ORDER_TOTAL = 10_000_000;
+
 export const orderFormSchema = z.object({
   customerName: trimmed("Customer name", 2, 80),
   phone: phoneSchema,
@@ -80,6 +83,15 @@ export const orderFormSchema = z.object({
     .optional()
     .transform((v) => (v && v.trim() ? v : undefined)),
   source: z.enum(["chat", "manual"]).default("manual"),
+}).superRefine((data, ctx) => {
+  const subtotal = data.items.reduce((sum, item) => sum + item.qty * item.price, 0);
+  if (subtotal + data.deliveryFee > MAX_ORDER_TOTAL) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["items"],
+      message: `Order total can be at most Rs ${MAX_ORDER_TOTAL.toLocaleString("en-US")}. Split a bulk order into smaller ones.`,
+    });
+  }
 });
 
 export type OrderFormInput = z.input<typeof orderFormSchema>;

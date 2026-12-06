@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { shops, users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
+import { isUniqueViolation } from "@/lib/db-errors";
 import { fieldErrorsOf, formToObject, loginSchema, signupSchema } from "@/lib/validation";
 
 export type AuthState = { error?: string; fieldErrors?: Record<string, string[]> };
@@ -63,13 +64,6 @@ async function uniqueSlug(name: string): Promise<string> {
     if (!set.has(candidate)) return candidate;
   }
   return `${base}-${Date.now().toString(36)}`;
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  if (typeof err !== "object" || err === null) return false;
-  const code = (err as { code?: unknown }).code;
-  const causeCode = (err as { cause?: { code?: unknown } }).cause?.code;
-  return code === "23505" || causeCode === "23505";
 }
 
 export async function signupAction(_prev: AuthState, formData: FormData): Promise<AuthState> {

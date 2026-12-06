@@ -68,9 +68,9 @@ export type DashboardStats = {
   ordersLastWeek: number;
   /** % of this week's (non-cancelled) orders that are confirmed or beyond. */
   confirmedPct: number;
-  /** % returned of (delivered + returned) in the last 30 days; null when nothing settled yet. */
+  /** % returned of (delivered + returned) settled in the last 30 days; null when nothing settled yet. */
   rtoRate: number | null;
-  /** Sum of delivered order totals in the last 30 days (PKR). */
+  /** Sum of totals for orders delivered in the last 30 days (PKR). */
   cashCollected: number;
   /** High-risk orders cancelled before shipping (all time). */
   blockedRiskyOrders: number;
@@ -88,14 +88,18 @@ export async function getDashboardStats(shopId: string): Promise<DashboardStats>
   const monthStart = new Date(now - 30 * DAY).toISOString();
   const staleBefore = new Date(now - DAY);
 
+  // Delivered / returned are terminal, so the latest "status" event is when the order settled.
+  // Falls back to updatedAt for orders that never got a status event.
+  const settledAt = sql`coalesce((select max(${orderEvents.createdAt}) from ${orderEvents} where ${orderEvents.orderId} = ${orders.id} and ${orderEvents.type} = 'status'), ${orders.updatedAt})`;
+
   const aggregatePromise = db
     .select({
       week: sql<number>`count(*) filter (where ${orders.createdAt} >= ${weekStart}::timestamptz and ${orders.status} <> 'cancelled')`.mapWith(Number),
       lastWeek: sql<number>`count(*) filter (where ${orders.createdAt} >= ${lastWeekStart}::timestamptz and ${orders.createdAt} < ${weekStart}::timestamptz and ${orders.status} <> 'cancelled')`.mapWith(Number),
       weekConfirmed: sql<number>`count(*) filter (where ${orders.createdAt} >= ${weekStart}::timestamptz and ${orders.status} in ('confirmed','shipped','delivered','returned'))`.mapWith(Number),
-      delivered30: sql<number>`count(*) filter (where ${orders.createdAt} >= ${monthStart}::timestamptz and ${orders.status} = 'delivered')`.mapWith(Number),
-      returned30: sql<number>`count(*) filter (where ${orders.createdAt} >= ${monthStart}::timestamptz and ${orders.status} = 'returned')`.mapWith(Number),
-      cash30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.createdAt} >= ${monthStart}::timestamptz and ${orders.status} = 'delivered'), 0)`.mapWith(Number),
+      delivered30: sql<number>`count(*) filter (where ${orders.status} = 'delivered' and ${settledAt} >= ${monthStart}::timestamptz)`.mapWith(Number),
+      returned30: sql<number>`count(*) filter (where ${orders.status} = 'returned' and ${settledAt} >= ${monthStart}::timestamptz)`.mapWith(Number),
+      cash30: sql<number>`coalesce(sum(${orders.total}) filter (where ${orders.status} = 'delivered' and ${settledAt} >= ${monthStart}::timestamptz), 0)`.mapWith(Number),
       blocked: sql<number>`count(*) filter (where ${orders.status} = 'cancelled' and ${orders.riskScore} >= 60)`.mapWith(Number),
     })
     .from(orders)
@@ -429,6 +433,58 @@ export async function assessRisk(
   });
 }
 
+/**
+ * Re-scores a customer's still-open orders (new / awaiting / confirmed) after their history
+ * changed, e.g. another parcel was refused or delivered. Run inside the same transaction.
+ */
+export async function rescoreOpenOrders(
+  shopId: string,
+  customerId: string,
+  exec: DbExecutor,
+  opts: { exceptOrderId?: string } = {},
+): Promise<number> {
+  const conds: SQL[] = [
+    eq(orders.shopId, shopId),
+    eq(orders.customerId, customerId),
+    inArray(orders.status, ["new", "awaiting", "confirmed"]),
+  ];
+  if (opts.exceptOrderId) conds.push(ne(orders.id, opts.exceptOrderId));
+  const open = await exec
+    .select({
+      id: orders.id,
+      status: orders.status,
+      city: orders.city,
+      address: orders.address,
+      total: orders.total,
+      phone: customers.phone,
+      confirmedViaLink: sql<boolean>`exists (select 1 from ${orderEvents} where ${orderEvents.orderId} = ${orders.id} and ${orderEvents.type} = 'customer_confirmed')`,
+    })
+    .from(orders)
+    .innerJoin(customers, eq(customers.id, orders.customerId))
+    .where(and(...conds))
+    .for("update", { of: orders });
+
+  for (const o of open) {
+    const risk = await assessRisk(
+      shopId,
+      {
+        phone: o.phone,
+        address: o.address,
+        city: o.city,
+        total: o.total,
+        confirmedViaLink: Boolean(o.confirmedViaLink),
+        excludeOrderId: o.id,
+      },
+      exec,
+    );
+    await exec
+      .update(orders)
+      .set({ riskScore: risk.score, riskReasons: risk.reasons })
+      .where(and(eq(orders.id, o.id), eq(orders.shopId, shopId), eq(orders.status, o.status)));
+  }
+  return open.length;
+}
+
 /* ------------------------------------------------------------------ */
 /* Customers                                                          */
 /* ------------------------------------------------------------------ */
@@ -445,7 +501,7 @@ const orderCountSql = sql<number>`(select count(*) from "orders" where "orders".
 const returnedCountSql = sql<number>`(select count(*) from "orders" where "orders"."customer_id" = "customers"."id" and "orders"."status" = 'returned')`.mapWith(Number);
 const deliveredCountSql = sql<number>`(select count(*) from "orders" where "orders"."customer_id" = "customers"."id" and "orders"."status" = 'delivered')`.mapWith(Number);
 const totalSpentSql = sql<number>`(select coalesce(sum("orders"."total"), 0) from "orders" where "orders"."customer_id" = "customers"."id" and "orders"."status" = 'delivered')`.mapWith(Number);
-const lastOrderAtSql = sql<Date | null>`(select max("orders"."created_at") from "orders" where "orders"."customer_id" = "customers"."id")`.mapWith(
+const lastOrderAtSql = sql<Date | null>`(select max("orders"."created_at") from "orders" where "orders"."customer_id" = "customers"."id" and "orders"."status" <> 'cancelled')`.mapWith(
   (v: unknown) => (v == null ? null : new Date(v as string)),
 );
 

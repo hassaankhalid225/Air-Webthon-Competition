@@ -372,6 +372,8 @@ function findItems(
   for (const seg of segments(text)) {
     let s = seg;
     for (const ex of exclude) if (ex) s = s.split(ex).join(" ");
+    // "Rs 4,250" / "1,25,000": drop digit-group commas before splitting items on commas.
+    s = s.replace(/\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g, (m) => m.replace(/,/g, ""));
     const fragments = s
       .split(/,|;|\+|&|\baur\b|\band\b|\bor\b(?=\s+(?:ek|aik|do|teen|\d))|\bsath\s+(?:mein|me)\b/i)
       .map((f) => f.trim())
