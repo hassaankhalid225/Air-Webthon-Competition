@@ -13,7 +13,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "../src/db/schema";
 import type { OrderEventType, OrderItem, OrderSource, OrderStatus } from "../src/db/schema";
 import { parseChatRules } from "../src/lib/parse-chat";
-import { scoreRisk } from "../src/lib/risk";
+import { RTO_COST_PKR, scoreRisk } from "../src/lib/risk";
 import { newConfirmToken } from "../src/lib/tokens";
 
 config({ path: ".env.local", quiet: true });
@@ -103,12 +103,15 @@ const CUSTOMERS: SeedCustomer[] = [
   { name: "Anum Zafar", phone: "03476654098", city: "Faisalabad", address: "House 18, Street 6, Gulshan Colony, Susan Road" },
   { name: "Javeria Akhtar", phone: "03217789012", city: "Multan", address: "House 41, Street 2, Gulgasht Colony" },
   { name: "Shazia Bano", phone: "03097781234", city: "Multan", address: "Qasim Bela wala area" },
+  { name: "Rubina Sheikh", phone: "03134478120", city: "Lahore", address: "Jamia Masjid ke nazdeek, Ghaziabad" },
 ];
 
 const KOMAL = 9; // repeat refuser (2 returns)
 const UZMA = 19; // repeat refuser (3 returns)
 const SHAZIA = 24; // 1 return + vague address
-const REGULARS = CUSTOMERS.map((_, i) => i).filter((i) => ![KOMAL, UZMA, SHAZIA].includes(i));
+const RUBINA = 25; // 1 return + vague address (landmark only)
+const REFUSERS = [KOMAL, UZMA, SHAZIA, RUBINA];
+const REGULARS = CUSTOMERS.map((_, i) => i).filter((i) => !REFUSERS.includes(i));
 
 /* ------------------------------------------------------------------ */
 /* Order plan                                                         */
@@ -119,20 +122,25 @@ type Slot = { status: OrderStatus; ageDays: number; customer: number };
 function buildSlots(): Slot[] {
   const buckets: { statuses: OrderStatus[]; minAge: number; maxAge: number }[] = [
     {
-      // 21–8 days ago: settled
-      statuses: [...Array<OrderStatus>(21).fill("delivered"), ...Array<OrderStatus>(5).fill("returned"), ...Array<OrderStatus>(4).fill("cancelled")],
+      // 26–8 days ago: settled. Returns sit early so refusers' later orders can be blocked.
+      statuses: [...Array<OrderStatus>(29).fill("delivered"), ...Array<OrderStatus>(6).fill("returned"), ...Array<OrderStatus>(6).fill("cancelled")],
       minAge: 8,
-      maxAge: 21,
+      maxAge: 26,
     },
     {
       // 8–3 days ago: in transit
-      statuses: ["delivered", ...Array<OrderStatus>(6).fill("shipped"), "returned", "confirmed", "confirmed", "cancelled", "cancelled"],
+      statuses: [
+        "delivered", "delivered", "delivered",
+        ...Array<OrderStatus>(6).fill("shipped"),
+        "returned", "confirmed", "confirmed",
+        ...Array<OrderStatus>(5).fill("cancelled"),
+      ],
       minAge: 3,
       maxAge: 7.9,
     },
     {
       // 3–1 days ago: several still unconfirmed > 24h
-      statuses: ["confirmed", "confirmed", "confirmed", "awaiting", "awaiting", "awaiting", "awaiting", "awaiting", "shipped", "shipped"],
+      statuses: ["confirmed", "confirmed", "confirmed", "awaiting", "awaiting", "awaiting", "awaiting", "awaiting", "shipped", "shipped", "cancelled"],
       minAge: 1.1,
       maxAge: 2.9,
     },
@@ -152,19 +160,38 @@ function buildSlots(): Slot[] {
   slots.sort((a, b) => b.ageDays - a.ageDays); // oldest first
 
   // Repeat refusers: returned orders in chronological order.
-  const returnOwners = [UZMA, KOMAL, UZMA, KOMAL, SHAZIA, UZMA];
+  const returnOwners = [UZMA, KOMAL, RUBINA, UZMA, KOMAL, SHAZIA, UZMA];
   let r = 0;
   for (const s of slots) if (s.status === "returned") s.customer = returnOwners[r++] ?? UZMA;
 
-  // Risky follow-up orders after their refusals.
+  // Age of a customer's n-th return (1-based); later orders carry that history.
+  const nthReturnAge = (customer: number, n: number) =>
+    slots.filter((s) => s.status === "returned" && s.customer === customer)[n - 1]?.ageDays ?? -1;
+
+  // High-risk orders the owner cancelled before shipping ("Rs saved" on the dashboard).
+  // Each lands on the oldest free cancelled slot after the refusals that make it risky (score >= 60).
+  const blockAfter = (customer: number, returnsBefore: number) => {
+    const after = nthReturnAge(customer, returnsBefore);
+    const slot = slots.find(
+      (s) => s.customer === -1 && s.status === "cancelled" && after > 0 && s.ageDays < after - 1,
+    );
+    if (slot) slot.customer = customer;
+  };
+  blockAfter(UZMA, 2);
+  blockAfter(KOMAL, 2);
+  blockAfter(RUBINA, 1);
+  blockAfter(SHAZIA, 1);
+  blockAfter(UZMA, 2);
+  blockAfter(KOMAL, 2);
+  blockAfter(RUBINA, 1);
+
+  // Risky follow-up orders still open, so "Needs action" has work in it.
   const assignLatest = (status: OrderStatus, customer: number, minAge: number, maxAge: number) => {
     const slot = slots.find(
       (s) => s.customer === -1 && s.status === status && s.ageDays >= minAge && s.ageDays <= maxAge,
     );
     if (slot) slot.customer = customer;
   };
-  assignLatest("cancelled", UZMA, 3, 8);
-  assignLatest("cancelled", KOMAL, 3, 8);
   assignLatest("awaiting", UZMA, 1, 3);
   assignLatest("new", KOMAL, 0, 1);
   assignLatest("awaiting", SHAZIA, 0, 1);
@@ -441,6 +468,11 @@ function summarise(built: BuiltOrder[]): void {
   console.log(`Events: ${built.reduce((s, o) => s + o.events.length, 0)}`);
   console.log(`High risk: ${high.map((o) => `${o.code}(${o.status},${o.riskScore})`).join(", ")}`);
   console.log(`Awaiting > 24h: ${stale.length}`);
+  const blocked = built.filter((o) => o.status === "cancelled" && o.riskScore >= 60).length;
+  console.log(`Blocked risky (cancelled, risk >= 60): ${blocked} -> Rs saved ${blocked * RTO_COST_PKR}`);
+  const delivered = byStatus.get("delivered") ?? 0;
+  const returned = byStatus.get("returned") ?? 0;
+  console.log(`RTO rate: ${returned}/${delivered + returned} = ${((returned / (delivered + returned)) * 100).toFixed(1)}%`);
   console.log(`Chat-sourced: ${built.filter((o) => o.source === "chat").length}`);
 }
 

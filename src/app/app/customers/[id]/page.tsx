@@ -128,8 +128,8 @@ export default async function CustomerPage({ params }: PageProps) {
         )}
       </dl>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <section aria-labelledby="customer-orders-title" className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <section aria-labelledby="customer-orders-title" className="flex min-w-0 flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="customer-orders-title" className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
               Order history

@@ -42,7 +42,7 @@ export function ClosingCta() {
                 className: "text-night-ink hover:bg-night-2 hover:text-night-ink",
               })}
             >
-              I already have an account
+              Try the demo shop
             </Link>
           </div>
         </div>
@@ -63,15 +63,19 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
           <a href="#how" className="hover:text-night-ink">How it works</a>
+          <a href="#features" className="hover:text-night-ink">Features</a>
           <a href="#pricing" className="hover:text-night-ink">Pricing</a>
           <Link href="/login" className="hover:text-night-ink">Log in</Link>
           <Link href="/signup" className="hover:text-night-ink">Start free</Link>
         </nav>
       </Container>
-      <Container className="border-t border-night-2 py-6">
-        <p className="font-mono text-[11px] uppercase tracking-[0.12em]">
-          Built at Air Webathon &rsquo;26 by Team (University of Sargodha)
+      <Container className="flex flex-col gap-3 border-t border-night-2 py-6 text-[13px] md:flex-row md:items-baseline md:justify-between">
+        <p>
+          Made by{" "}
+          <span className="text-night-ink">Hassaan Khalid, Usman Shoukat, Yumna Aziz &amp; Hamna</span>
+          <span className="text-night-muted"> · University of Sargodha</span>
         </p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em]">Built for Air Webathon &rsquo;26</p>
       </Container>
     </footer>
   );

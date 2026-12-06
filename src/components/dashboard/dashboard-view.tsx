@@ -43,7 +43,7 @@ export function DashboardView({
 
   return (
     <div className="flex flex-col gap-4 lg:gap-6">
-      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <RsSavedCard rsSaved={stats.rsSaved} blockedRiskyOrders={stats.blockedRiskyOrders} />
         <KpiGrid stats={stats} daily={daily} showRevenue={showRevenue} />
       </div>
@@ -65,7 +65,7 @@ export function DashboardView({
             <PipelineBar pipeline={stats.pipeline} />
           </Card>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-6">
             <Card>
               <CardHeader
                 title={

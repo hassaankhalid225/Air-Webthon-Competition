@@ -25,6 +25,13 @@ export function SiteNav() {
               {label}
             </a>
           ))}
+          <Link
+            href="/login"
+            className="ml-1 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] text-muted transition-colors hover:bg-sunken hover:text-ink"
+          >
+            <span aria-hidden className="size-1.5 rounded-full bg-ok" />
+            Demo
+          </Link>
         </nav>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />

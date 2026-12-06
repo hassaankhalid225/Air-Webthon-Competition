@@ -1,4 +1,5 @@
-import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { LinkButton } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { Container } from "./container";
@@ -73,12 +74,28 @@ export function Hero() {
               See how it works
             </LinkButton>
           </div>
-          <p
-            className="fade-up mt-5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted"
+          <div
+            className="fade-up mt-6 flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5"
             style={{ "--d": "750ms" } as React.CSSProperties}
           >
-            50 orders a month free · No card · Roman Urdu + English
-          </p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+              50 orders a month free · No card · Roman Urdu + English
+            </p>
+            <Link
+              href="/login"
+              className="group inline-flex items-center gap-2 rounded-full border border-dashed border-line-strong py-1.5 pl-2.5 pr-3 text-[13px] text-ink-2 transition-colors hover:border-accent hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span aria-hidden className="relative flex size-2">
+                <span className="live-ping absolute inset-0 rounded-full bg-ok" />
+                <span className="relative size-2 rounded-full bg-ok" />
+              </span>
+              Try the demo shop
+              <ArrowUpRight
+                aria-hidden
+                className="size-3.5 transition-transform group-hover:-translate-y-px group-hover:translate-x-px"
+              />
+            </Link>
+          </div>
         </div>
 
         <div className="fade-up relative lg:pl-4" style={{ "--d": "300ms" } as React.CSSProperties}>

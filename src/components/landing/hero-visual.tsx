@@ -13,26 +13,59 @@ export function HeroVisual() {
   const [run, setRun] = useState(0);
 
   return (
-    <div className="relative">
+    <div className="relative" key={run}>
       <div
-        key={run}
         className="hv relative flex flex-col"
         role="img"
-        aria-label="A customer's WhatsApp chat in Roman Urdu is turned into order PK-1042: Ayesha Khan, Model Town Lahore, two black lawn suits, total Rs 5,050, low risk, and the customer confirmed it."
+        aria-label="A customer's Instagram chat in Roman Urdu is turned into order PK-1042: Ayesha Khan, Model Town Lahore, two black lawn suits, total Rs 5,050, low risk, and the customer confirmed it."
       >
         <ChatPanel />
         <OrderCard />
       </div>
 
-      <button
-        type="button"
-        onClick={() => setRun((n) => n + 1)}
-        className="mt-5 inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted shadow-1 transition-colors hover:text-ink"
-      >
-        <RotateCcw aria-hidden className="size-3" />
-        Replay
-      </button>
+      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end">
+        <StoryRail />
+        <button
+          type="button"
+          onClick={() => setRun((n) => n + 1)}
+          aria-label="Replay the chat to order animation"
+          className="inline-flex h-8 shrink-0 items-center self-end sm:self-auto gap-1.5 rounded-full border border-line bg-surface px-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted shadow-1 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <RotateCcw aria-hidden className="size-3" />
+          Replay
+        </button>
+      </div>
     </div>
+  );
+}
+
+/** Story-style progress: one segment per beat of the animation, in sync with the CSS timeline. */
+const beats = [
+  { label: "Chat comes in", start: 400, dur: 2500 },
+  { label: "Details picked out", start: 2900, dur: 1400 },
+  { label: "Order drafted", start: 4300, dur: 2100 },
+  { label: "Customer says pakka", start: 6400, dur: 700 },
+];
+
+function StoryRail() {
+  return (
+    <ol aria-hidden className="hv-rail grid min-w-0 flex-1 grid-cols-4 gap-2 sm:gap-4">
+      {beats.map((b, i) => (
+        <li
+          key={b.label}
+          style={{ "--at": `${b.start}ms`, "--dur": `${b.dur}ms` } as React.CSSProperties}
+          className="min-w-0"
+        >
+          <span className="block h-[3px] overflow-hidden rounded-full bg-line">
+            <span className="hv-rail-fill block h-full rounded-full bg-accent" />
+          </span>
+          <span className="hv-rail-label mt-2 flex gap-1.5 text-[11.5px] leading-tight sm:text-[12.5px]">
+            <span className="font-mono tabular">{i + 1}</span>
+            <span>{b.label}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -200,6 +200,51 @@ describe("parseChatRules", () => {
     assert.equal(b.items[0].price, 2400);
     assert.equal(b.items[1].price, 125000);
   });
+  it("finds a name with no 'name:' cue next to the phone", () => {
+    const a = parseChatRules("Sana 0333 9876543 Flat 3, Block 7, Clifton Karachi. black lawn suit 3450");
+    assert.equal(a.customerName, "Sana");
+    assert.equal(a.address, "Flat 3, Block 7, Clifton Karachi"); // name is not glued onto the address
+    const b = parseChatRules("black lawn suit Rs 3450\n0300 1234567\nAmna\nHouse 1 Street 2 F-7 Islamabad");
+    assert.equal(b.customerName, "Amna");
+    const c = parseChatRules("Sana\n0333 9876543\nFlat 3, Block 7, Clifton Karachi\nek pashmina shawl Rs 2900");
+    assert.equal(c.customerName, "Sana");
+    assert.equal(c.address, "Flat 3, Block 7, Clifton Karachi");
+    // A lowercase word or a city after the phone is not a name.
+    assert.equal(parseChatRules("0300 1234567\nthanks\nHouse 9 Street 3 DHA Lahore").customerName, "");
+    assert.equal(parseChatRules("0300 1234567\nLahore\nHouse 9 Street 3 DHA").customerName, "");
+  });
+  it("reads self-introductions", () => {
+    assert.equal(parseChatRules("AOA main Ayesha hoon, 0321-4567890. 2 lawn suits 350 each").customerName, "Ayesha");
+    assert.equal(parseChatRules("mera naam Hira Khan hai\n03001234567").customerName, "Hira Khan");
+    assert.equal(parseChatRules("Hi this is Hira, 0300 1234567. velvet shawl 4500").customerName, "Hira");
+    assert.equal(parseChatRules("I'm Hira. velvet shawl 4 hazar. 0300 1234567").customerName, "Hira");
+    assert.equal(parseChatRules("this is urgent, lawn suit 3450. 0300 1234567").customerName, "");
+    // "me" / "main" cues only match whole words, not the start of "Mehwish" / "Maina".
+    assert.equal(parseChatRules("1x glass bangles - 650\nMehwish Ali\n0321 8876543").customerName, "Mehwish Ali");
+  });
+  it("reads unit prices: each, per piece, @, k and /-", () => {
+    const price = (t: string) => parseChatRules(t).items.map((i) => [i.qty, i.price]);
+    assert.deepEqual(price("2 lawn suits 350 each"), [[2, 350]]);
+    assert.deepEqual(price("do chiffon dupattay 1200 per piece"), [[2, 1200]]);
+    assert.deepEqual(price("teen glass bangles @350"), [[3, 350]]);
+    assert.deepEqual(price("kundan jhumka set x2 - 4.5k"), [[2, 4500]]);
+    assert.deepEqual(price("black lawn suit Rs 4.5k"), [[1, 4500]]);
+    assert.deepEqual(price("embroidered chiffon suit 4,500/-"), [[1, 4500]]);
+    assert.deepEqual(price("velvet shawl 2 pcs Rs 4500"), [[2, 4500]]);
+    assert.deepEqual(price("velvet shawl 4 hazar"), [[1, 4000]]);
+    assert.deepEqual(price("lawn suit 350 per piece qty 3"), [[3, 350]]);
+    const items = parseChatRules("2 lawn suits 350 each").items;
+    assert.equal(items[0].name, "Lawn suits"); // price words are not left in the item name
+  });
+  it("treats 'bhej do' as a request, not a quantity", () => {
+    assert.deepEqual(parseChatRules("bhej do lawn suit 3450").items.map((i) => i.qty), [1]);
+    assert.deepEqual(parseChatRules("do lawn suit 3450").items.map((i) => i.qty), [2]);
+  });
+  it("does not glue a price onto the next line's phone number", () => {
+    const p = parseChatRules("velvet shawl 2 pcs Rs 4500\n0300 1234567 Hina Shah\nHouse 1 Street 2 F-7 Islamabad");
+    assert.equal(p.phone, "03001234567");
+    assert.equal(p.customerName, "Hina Shah");
+  });
   it("returns empty fields for unrelated text", () => {
     const p = parseChatRules("hello");
     assert.equal(p.phone, "");

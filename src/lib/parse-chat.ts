@@ -96,7 +96,7 @@ const ADDRESS_CUE =
 const PRODUCT_WORDS = [
   "suit", "suits", "lawn", "chiffon", "dupatta", "duppata", "dupata", "shirt", "shirts", "kurta", "kurti",
   "kurtis", "shalwar", "salwar", "trouser", "trousers", "pajama", "frock", "frocks", "abaya", "abayas",
-  "scarf", "scarves", "hijab", "hijabs", "stole", "shawl", "shawls", "bag", "bags", "purse", "clutch",
+  "dupattay", "dupatte", "scarf", "scarves", "hijab", "hijabs", "stole", "shawl", "shawls", "bag", "bags", "purse", "clutch",
   "pouch", "shoes", "shoe", "sandal", "sandals", "heels", "khussa", "jhumka", "jhumkay", "jhumke",
   "earring", "earrings", "bangles", "bangle", "choori", "chooriyan", "necklace", "ring", "rings",
   "bracelet", "watch", "cream", "serum", "lipstick", "lipsticks", "foundation", "perfume", "attar",
@@ -148,7 +148,9 @@ type PhoneMatch = { phone: string; raw: string; index: number };
 
 function findPhones(text: string): PhoneMatch[] {
   const out: PhoneMatch[] = [];
-  const re = /(?:\+|00)?(?:92)?[\s.-]?\(?0?3\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{4}|(?:\+|00)?(?:92)?[\s.-]?0?3\d{2}[\s.-]?\d{7}/g;
+  // Bounded by non-digits so "Rs 4500\n0300 1234567" is not read as "00 0300…"; separators stay on one line.
+  const re =
+    /(?<!\d)(?:(?:\+|00)?(?:92)?[ \t.-]?\(?0?3\d{2}\)?[ \t.-]?\d{3}[ \t.-]?\d{4}|(?:\+|00)?(?:92)?[ \t.-]?0?3\d{2}[ \t.-]?\d{7})(?!\d)/g;
   for (const m of text.matchAll(re)) {
     const phone = normalisePhone(m[0]);
     if (phone && !out.some((p) => p.phone === phone)) {
@@ -184,18 +186,23 @@ function findCity(text: string): { city: string; index: number } | null {
 }
 
 const NAME_LABEL_RE =
-  /(?:\b(?:customer\s+)?name|\bnaam|\bnam|\bmera\s+naam|\bmeri\s+naam|\bmy\s+name\s+is|\bmy\s+name|\bi\s+am|\bmain|\bme)\s*(?:is|hai|he|:|-|=)?\s*[:\-=]?\s*([A-Za-z][A-Za-z.'\s]{1,48})/i;
+  /(?:\b(?:customer\s+)?name|\bnaam|\bnam|\bmera\s+naam|\bmeri\s+naam|\bmy\s+name\s+is|\bmy\s+name|\bthis\s+is|\bi\s+am|\bi'm|\bmain|\bme)\b\s*(?:is|hai|he|:|-|=)?\s*[:\-=]?\s*([A-Za-z][A-Za-z.'\s]{1,48})/i;
 
 const NAME_STOP =
-  /\b(hai|hain|he|and|aur|phone|ph|cell|mobile|mob|number|no|num|contact|address|add|pata|house|h|city|from|se|ka|ki|ke|wala|wali|order|whatsapp|wa|chahiye|mujhe|ye|yeh|plz|please|price|total)\b.*$/i;
+  /\b(hoon|hun|hu|here|bol\s+rahi|bol\s+raha|hai|hain|he|and|aur|phone|ph|cell|mobile|mob|number|no|num|contact|address|add|pata|house|h|city|from|se|ka|ki|ke|wala|wali|order|whatsapp|wa|chahiye|mujhe|ye|yeh|plz|please|price|total)\b.*$/i;
+
+/** First words that follow "this is" / "main" / "I am" without being a name ("this is urgent"). */
+const NOT_NAME_RE =
+  /^(urgent|available|ok|okay|fine|good|great|my|the|a|an|for|from|here|interested|looking|ready|not|sure|done|very|so|also|just|abhi|yahan|wahan|ghar|bohat|bht|bahut|order|ordering|asking|kal|aaj|home|office|out|sorry|confirm|confirmed)\b/i;
 
 function cleanName(raw: string): string {
-  const cut = raw.split(/[,\n\r;|0-9+]/)[0] ?? "";
+  // Stop at the first comma / digit / sentence end ("Hira. velvet shawl"), keeping initials like "M. Ali".
+  const cut = raw.split(/[,\n\r;|0-9+!?]|(?<=[A-Za-z]{3})\.\s/)[0] ?? "";
   const stopped = cut.replace(NAME_STOP, "");
   const words = cleanSpaces(stopped.replace(/[^A-Za-z.'\s]/g, " ")).split(" ").filter(Boolean);
   if (words.length === 0 || words.length > 4) return "";
   const name = words.join(" ");
-  if (name.length < 3 || PRODUCT_RE.test(name)) return "";
+  if (name.length < 3 || PRODUCT_RE.test(name) || NOT_NAME_RE.test(name)) return "";
   return titleCase(name);
 }
 
@@ -215,6 +222,11 @@ function looksLikeName(line: string): boolean {
   }
   GREETING_RE.lastIndex = 0;
   return words.every((w) => /^[A-Za-z][A-Za-z.']*$/.test(w));
+}
+
+function isCapitalised(line: string): boolean {
+  const words = line.trim().replace(/[.,:;]+$/, "").split(/\s+/);
+  return words.length >= 1 && words.length <= 3 && words.every((w) => /^[A-Z]/.test(w));
 }
 
 function findName(text: string, phones: PhoneMatch[]): string {
@@ -242,6 +254,9 @@ function findName(text: string, phones: PhoneMatch[]): string {
       const firstPart = after.split(/[,;|]/)[0]?.trim() ?? "";
       if (firstPart && looksLikeName(firstPart)) return titleCase(firstPart.replace(/[.,:;]+$/, ""));
     }
+    // A short line of capitalised words right after the phone line: "0300 1234567\nAmna".
+    const next = phoneLineIdx >= 0 ? lines[phoneLineIdx + 1] : undefined;
+    if (next && looksLikeName(next) && isCapitalised(next)) return titleCase(next.replace(/[.,:;]+$/, ""));
   }
   // Any standalone name-looking line.
   const standalone = lines.find((l) => looksLikeName(l) && l.split(/\s+/).length >= 2);
@@ -255,6 +270,16 @@ function segments(text: string): string[] {
     .flatMap((line) => line.split(/(?<=[?!])\s+|(?<=[A-Za-z]{3}\.|\d{4,}\.)\s+/))
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+/** "Sana Flat 3" -> "Flat 3" when the customer's name opens an address fragment. */
+function stripLeadingName(part: string, name: string): string {
+  if (!name) return part;
+  const low = part.toLowerCase();
+  const n = name.toLowerCase();
+  if (low === n) return "";
+  if (low.startsWith(`${n} `)) return part.slice(name.length).trim();
+  return part;
 }
 
 const QUESTION_RE =
@@ -282,9 +307,8 @@ function findAddress(text: string, phones: PhoneMatch[], name: string): string {
       let p = parts[i];
       for (const ph of phones) p = p.replace(ph.raw, " ");
       p = p.replace(/\b(?:address|pata)\s*[:\-=]?/i, " ");
-      p = cleanSpaces(p);
+      p = stripLeadingName(cleanSpaces(p), name);
       if (!p) continue;
-      if (name && p.toLowerCase() === name.toLowerCase()) continue;
       if (i > startIdx && (QUESTION_RE.test(p) || (PRODUCT_RE.test(p) && !ADDRESS_CUE.test(p)))) break;
       kept.push(p);
     }
@@ -298,23 +322,30 @@ function findAddress(text: string, phones: PhoneMatch[], name: string): string {
   if (phones.length) {
     const idx = lines.findIndex((l) => l.includes(phones[0].raw));
     const next = idx >= 0 ? lines[idx + 1] : undefined;
-    if (next && next.length >= 10 && !PRODUCT_RE.test(next)) return next.replace(/[.,]+$/, "");
+    if (next && next.length >= 10 && !PRODUCT_RE.test(next)) return stripLeadingName(next, name).replace(/[.,]+$/, "");
   }
   return "";
 }
 
-const PRICE_PATTERNS: RegExp[] = [
-  /(?:rs\.?|pkr|rupees?|rupay|rupaye)\s*[:\-=]?\s*(\d[\d,]{1,8})/i,
-  /(\d[\d,]{1,8})\s*(?:\/-|rs\b|pkr\b|rupees?\b|rupay\b|rupaye\b|wala\b|wali\b|wale\b)/i,
-  /(?:@|=|price\s*[:\-=]?|rate\s*[:\-=]?)\s*(\d[\d,]{1,8})/i,
-  /(?:^|\s)[-–]\s*(\d[\d,]{2,8})\b/,
+/** Each pattern captures the amount in group 1; `scale` multiplies it ("4.5k" -> 4500). */
+const PRICE_PATTERNS: { re: RegExp; scale?: number }[] = [
+  // "4.5k", "Rs 4k", "12 K" — thousands shorthand
+  { re: /(?:(?:rs\.?|pkr|@)\s*)?(?<![\d.])(\d{1,3}(?:\.\d{1,2})?)\s?k\b(?:\s*(?:wala|wali|wale)\b)?/i, scale: 1000 },
+  // "4 hazar", "5 hazaar"
+  { re: /(?<![\d.])(\d{1,3}(?:\.\d)?)\s*(?:hazar|hazaar|hazzar|hzr)\b/i, scale: 1000 },
+  // Unit price: "350 each", "1200 per piece", "950/pc", "800 ka ek"
+  { re: /(\d[\d,]{1,8})\s*(?:\/-\s*)?(?:each|per\s+(?:piece|pc|pcs|item|suit|unit|set|jar|box)|\/\s*(?:piece|pc|pcs|item|unit)\b|ka\s+ek|ki\s+ek|har\s+ek)/i },
+  { re: /(?:rs\.?|pkr|rupees?|rupay|rupaye)\s*[:\-=]?\s*(\d[\d,]{1,8})/i },
+  { re: /(\d[\d,]{1,8})\s*(?:\/-|rs\b|pkr\b|rupees?\b|rupay\b|rupaye\b|wala\b|wali\b|wale\b)/i },
+  { re: /(?:@|=|price\s*[:\-=]?|rate\s*[:\-=]?)\s*(?:rs\.?\s*)?(\d[\d,]{1,8})/i },
+  { re: /(?:^|\s)[-–]\s*(\d[\d,]{2,8})\b/ },
 ];
 
 function extractPrice(s: string): { price: number; rest: string } | null {
-  for (const re of PRICE_PATTERNS) {
+  for (const { re, scale } of PRICE_PATTERNS) {
     const m = re.exec(s);
     if (m) {
-      const price = toInt(m[1]);
+      const price = scale ? Math.round(Number.parseFloat(m[1]) * scale) : toInt(m[1]);
       if (price >= 50 && price <= 1_000_000) {
         return { price, rest: s.replace(m[0], " ") };
       }
@@ -345,7 +376,9 @@ function extractQty(s: string): { qty: number; rest: string } {
     "i",
   );
   const w = wordRe.exec(s);
-  if (w) {
+  // "bhej do lawn suit" / "de do" is an imperative, not "two".
+  const imperative = w && /^do$/i.test(w[1]) && /\b(?:bhej|de|kar|kr|dikha|bata|send|rakh|confirm)\s*$/i.test(s.slice(0, w.index));
+  if (w && !imperative) {
     const q = NUMBER_WORDS[w[1].toLowerCase()] ?? 1;
     const rest = s.slice(0, w.index) + s.slice(w.index).replace(new RegExp(`^${w[1]}\\s+`, "i"), "");
     return { qty: q, rest };

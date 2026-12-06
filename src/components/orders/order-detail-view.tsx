@@ -61,7 +61,7 @@ export function OrderDetailView({
       {/* Picks up the customer's tap on the pakka link when the seller switches back to this tab. */}
       <RefreshOnFocus pollMs={order.status === "new" || order.status === "awaiting" ? 15_000 : undefined} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-5">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-5">
         {canEdit ? <StatusActions orderId={order.id} status={order.status} /> : null}
         <ConfirmLinkCard
           orderId={order.id}
@@ -76,7 +76,7 @@ export function OrderDetailView({
         />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:gap-5">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:gap-5">
         {/* Aside first in the DOM so customer + risk come right after the actions on mobile. */}
         <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:gap-5">
           <CustomerCard

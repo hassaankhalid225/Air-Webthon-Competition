@@ -220,22 +220,26 @@
 /* ---------------------------------------------------------------------------
    Landing: headline reveal + swoosh
    --------------------------------------------------------------------------- */
+/* Each line is a mask. 0.3em of bottom padding keeps descenders (p, y, g)
+   inside it; the negative margin cancels the extra height so leading is unchanged. */
 .reveal-line {
   display: block;
   overflow: hidden;
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
+  padding-bottom: 0.3em;
+  margin-bottom: -0.3em;
 }
 
 .reveal-line > span {
   display: inline-block;
-  transform: translateY(105%);
+  transform: translateY(160%);
   animation: line-up 900ms var(--ease-out-soft) forwards;
   animation-delay: calc(120ms + var(--i, 0) * 110ms);
 }
 
+/* The swoosh hangs below the descender of the "p" in pakka, so this line's mask
+   is deeper; the margin gives back only part of it to open a little air under it. */
 .reveal-line.has-swoosh {
-  padding-bottom: 0.42em;
+  padding-bottom: 0.5em;
   margin-bottom: -0.24em;
 }
 
@@ -249,9 +253,9 @@
   position: absolute;
   left: -0.06em;
   right: -0.1em;
-  bottom: -0.27em;
+  bottom: -0.31em;
   width: calc(100% + 0.16em);
-  height: 0.22em;
+  height: 0.18em;
   overflow: visible;
   color: var(--accent);
   pointer-events: none;
@@ -403,6 +407,41 @@
   }
 }
 
+/* Soft "live" ping on the demo link. */
+.live-ping {
+  animation: live-ping 2.4s cubic-bezier(0, 0, 0.2, 1) 1.2s infinite;
+  opacity: 0;
+}
+
+@keyframes live-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  70%, 100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* Story rail under the hero visual: each segment fills during its beat. */
+.hv-rail-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: rail-fill var(--dur, 1000ms) linear var(--at, 0ms) forwards;
+}
+
+.hv-rail-label {
+  color: var(--muted);
+  animation: rail-on 240ms ease var(--at, 0ms) forwards;
+}
+
+@keyframes rail-fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes rail-on {
+  to {
+    color: var(--ink);
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Reduced motion: show every end state immediately.
    --------------------------------------------------------------------------- */
@@ -417,7 +456,8 @@
     scroll-behavior: auto !important;
   }
 
-  .hv .typing-label {
+  .hv .typing-label,
+  .live-ping {
     display: none;
   }
 }
