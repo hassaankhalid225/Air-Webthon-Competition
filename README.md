@@ -6,6 +6,25 @@ Live: **https://air-webthon-competition.vercel.app**
 
 ---
 
+## Documentation
+
+Full docs are in [`docs/`](./docs/README.md). Start with the index; it gives the reading order.
+
+| Doc | What it covers |
+| --- | --- |
+| [Product overview](./docs/01-product-overview.md) | Problem, customer, business model, pricing |
+| [Features guide](./docs/02-features-guide.md) | Every screen, status flow, permissions |
+| [Architecture](./docs/03-architecture.md) | Stack, folder structure, request flow, auth |
+| [Database](./docs/04-database.md) | Tables, ER diagram, migrations, seed |
+| [AI parser and risk engine](./docs/05-ai-parser-and-risk-engine.md) | How a chat becomes an order, how risk is scored |
+| [Routes and actions](./docs/06-routes-and-actions.md) | Every page, server action and API route |
+| [Setup and deployment](./docs/07-setup-and-deployment.md) | Run locally, env vars, Neon, Vercel |
+| [Security and quality](./docs/08-security-and-quality.md) | Security measures, tests, known gaps |
+| [Future scope](./docs/09-future-scope.md) | Roadmap after the hackathon |
+| [Demo script](./docs/DEMO.md) | 5–7 minute live demo and judge Q&A |
+
+---
+
 ## Founder answers
 
 | Question | Answer |
