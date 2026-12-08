@@ -137,7 +137,7 @@ Back in **window A** (owner):
 ## 6:00 – 6:45 · Business model + close (Hamna)
 
 > "**Free** for up to 50 orders a month, so a seller can try it with no risk.
-> **Pro, Rs 999 a month**: unlimited orders, three staff, customer trust history and the Rs saved report. One avoided fake order a week saves Rs 350. Four a month pay for Pro, and everything after that is profit.
+> **Pro, Rs 999 a month**: unlimited orders, three staff, customer trust history and the Rs saved report. One avoided fake order a week saves Rs 350. Three a month (Rs 1,050) pay for Pro, and everything after that is profit.
 > A **Business** plan at Rs 2,499 for bigger teams.
 > Pakistan has hundreds of thousands of home sellers on Instagram and WhatsApp, and every one of them has this pain.
 > Paste the chat. Get it confirmed. Ship only what's **pakka**. Thank you."

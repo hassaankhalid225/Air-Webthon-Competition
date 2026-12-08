@@ -49,7 +49,7 @@ export function Pricing() {
             </h2>
           </div>
           <p className="max-w-[32rem] text-[16px] leading-relaxed text-muted lg:justify-self-end">
-            One avoided fake order a week saves about Rs 350 in courier fees. Four of those a month already cover Pro.
+            One avoided fake order a week saves about Rs 350 in courier fees. Three of those a month (Rs 1,050) already cover Pro.
           </p>
         </div>
 

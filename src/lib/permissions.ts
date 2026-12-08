@@ -5,7 +5,8 @@ export type Action =
   | "order.update"
   | "order.delete"
   | "team.manage"
-  | "revenue.view";
+  | "revenue.view"
+  | "order.export";
 
 const MATRIX: Record<Action, readonly Role[]> = {
   "order.create": ["owner", "staff"],
@@ -13,6 +14,8 @@ const MATRIX: Record<Action, readonly Role[]> = {
   "order.delete": ["owner"],
   "team.manage": ["owner"],
   "revenue.view": ["owner"],
+  // The courier sheet carries every customer's phone and address in bulk.
+  "order.export": ["owner"],
 };
 
 export function can(user: { role: Role } | null | undefined, action: Action): boolean {

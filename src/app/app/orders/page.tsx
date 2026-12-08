@@ -9,6 +9,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { Notice } from "@/components/ui/notice";
 import { requireUser } from "@/lib/auth/session";
 import { formatNumber } from "@/lib/format";
+import { can } from "@/lib/permissions";
 import { STATUS_LABEL } from "@/lib/status";
 import { countOrdersByStatus, listOrdersForView, parseOrdersFilters } from "./queries";
 
@@ -25,6 +26,7 @@ export default async function OrdersPage({
     countOrdersByStatus(user.shop.id),
     listOrdersForView(user.shop.id, filters),
   ]);
+  const canExport = can(user, "order.export");
   const now = new Date();
   const waiting = counts.new + counts.awaiting;
   const viewLabel =
@@ -47,7 +49,7 @@ export default async function OrdersPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-          {counts.confirmed > 0 ? (
+          {canExport && counts.confirmed > 0 ? (
             <a
               href="/api/export/orders?status=confirmed"
               download
@@ -60,7 +62,7 @@ export default async function OrdersPage({
             <span
               aria-disabled="true"
               className={buttonClasses({ variant: "secondary", className: "cursor-not-allowed opacity-50" })}
-              title="No pakka orders to export yet"
+              title={canExport ? "No pakka orders to export yet" : "Only the shop owner can download the courier sheet"}
             >
               <FileDown aria-hidden /> Courier CSV
             </span>

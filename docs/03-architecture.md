@@ -309,6 +309,7 @@ There are two roles (`user_role` enum in `src/db/schema.ts`): `owner` and `staff
 | `order.update` | yes | yes | `changeStatusAction`, `markLinkSentAction`, `updateOrderDetailsAction`; order page hides status buttons if false |
 | `order.delete` | yes | **no** | `deleteOrderAction`; delete button is disabled with a reason for staff |
 | `team.manage` | yes | **no** | `addStaffAction`, `removeStaffAction`; team page is read-only for staff |
+| `order.export` | yes | **no** | Orders page "Courier CSV" button and `GET /api/export/orders` (`403` for staff) |
 | `revenue.view` | yes | **no** | Dashboard "Cash collected · 30d" card, customer "Total spent" (pages only, no action) |
 
 `can(user, action)` returns `false` when there is no user. The UI uses the same function to hide
@@ -380,7 +381,6 @@ These are honest notes for the demo and for future work. They are not hidden bug
 
 | Limit | Detail |
 |---|---|
-| CSV export is not role-gated | `GET /api/export/orders` checks that a user is signed in, but does not call `can()`. Staff can download it too. It is still scoped to the user's own shop. |
 | No rate limiting | Login, signup and the public `/c/[token]` actions have no request limit. |
 | No server-side session revoke | Logout deletes the cookie. A copied JWT stays valid until its 30-day expiry, unless that user is deleted (then `getCurrentUser()` returns null). |
 | No realtime | Updates arrive by focus refresh and a 15-second poll, not by push. |

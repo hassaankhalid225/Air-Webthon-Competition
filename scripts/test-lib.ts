@@ -69,16 +69,17 @@ describe("permissions", () => {
   const owner = { role: "owner" as const };
   const staff = { role: "staff" as const };
   it("owner can do everything", () => {
-    for (const a of ["order.create", "order.update", "order.delete", "team.manage", "revenue.view"] as const) {
+    for (const a of ["order.create", "order.update", "order.delete", "team.manage", "revenue.view", "order.export"] as const) {
       assert.equal(can(owner, a), true, a);
     }
   });
-  it("staff is forbidden from delete, team and revenue", () => {
+  it("staff is forbidden from delete, team, revenue and export", () => {
     assert.equal(can(staff, "order.create"), true);
     assert.equal(can(staff, "order.update"), true);
     assert.equal(can(staff, "order.delete"), false);
     assert.equal(can(staff, "team.manage"), false);
     assert.equal(can(staff, "revenue.view"), false);
+    assert.equal(can(staff, "order.export"), false);
   });
   it("anonymous is forbidden", () => {
     assert.equal(can(null, "order.create"), false);

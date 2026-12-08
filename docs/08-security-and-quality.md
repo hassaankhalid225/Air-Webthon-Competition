@@ -39,6 +39,7 @@ The role matrix is in `src/lib/permissions.ts`:
 | `order.delete` | yes | no |
 | `team.manage` | yes | no |
 | `revenue.view` | yes | no |
+| `order.export` | yes | no |
 
 ---
 
@@ -62,7 +63,7 @@ The role matrix is in `src/lib/permissions.ts`:
 | **Customer changes an order after it shipped** | Customer actions work only while status is `new` or `awaiting` (`customerCanAct`). After that the page is read-only, and the server re-checks status inside the transaction. | `src/lib/status.ts`, `src/app/c/[token]/actions.ts` |
 | **Public page shows up in Google** | The `/c` layout sets `robots: { index: false, follow: false }`. | `src/app/c/layout.tsx` |
 | **CSV formula injection** (a customer name like `=HYPERLINK(...)` runs in Excel) | Every CSV cell is wrapped in quotes with `"` doubled. A value starting with `=`, `+`, `-`, `@`, tab or CR gets a leading `'`. The file starts with a UTF-8 BOM so Urdu names open correctly. The response has `Cache-Control: no-store`. | `src/app/api/export/orders/route.ts` (`cell`) |
-| **CSV download without login** | The route calls `getCurrentUser()` and returns `401 Please log in` when there is no user. Only known statuses are accepted (`isOrderStatus`); anything else falls back to `confirmed`. | `src/app/api/export/orders/route.ts` |
+| **CSV download without login** | The route calls `getCurrentUser()` and returns `401 Please log in` when there is no user, and `403` for staff (`can(user, "order.export")`). Only known statuses are accepted (`isOrderStatus`); anything else falls back to `confirmed`. | `src/app/api/export/orders/route.ts` |
 | **Bad or huge input** | All input is parsed with Zod v4 schemas on the server. Examples: email is trimmed, lowercased, max 254; password 8–128; Pakistani mobile normalised to `03XXXXXXXXX`; address 10–300; item qty 1–99, price 1–1,000,000; max 30 items; delivery fee 0–5,000; notes max 1,000; raw chat max 10,000; order total max Rs 10,000,000 (`MAX_ORDER_TOTAL`) so it fits the integer columns. Errors go back to the form as field errors. | `src/lib/validation.ts`, `src/app/app/capture/actions.ts` (`chatTextSchema`) |
 | **Bad AI output** | The Claude reply is parsed as JSON and then checked with a Zod schema (`aiSchema`). Bad values are replaced or the rules parser is used. The call has a 12-second timeout. The AI never writes to the database: the seller reviews and saves the draft. | `src/lib/parse-chat.ts` (`parseChatAI`, `parseChat`) |
 | **SQL injection** | All queries go through Drizzle ORM, which sends values as parameters. The raw `sql` template pieces (for example in `getDashboardStats` and `rescoreOpenOrders`) only contain column references and values that Drizzle sends as parameters, never user text glued into the SQL string. | `src/lib/orders.ts`, all `actions.ts` files |

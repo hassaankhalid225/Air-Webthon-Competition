@@ -31,7 +31,7 @@ Full docs are in [`docs/`](./docs/README.md). Start with the index; it gives the
 | --- | --- |
 | **Who is the customer?** | Pakistani social-commerce sellers: Instagram, Facebook and WhatsApp home businesses (clothes, cosmetics, bakery, handmade) doing 10–200 Cash-on-Delivery orders a week. |
 | **What is the pain?** | Orders arrive as messy chats in Roman Urdu + English. Sellers copy them by hand into notebooks or Excel and miss orders. 20–30% of COD parcels are refused or fake (RTO). Each one costs about Rs 250–400 in courier fees and keeps stock stuck for a week. |
-| **Why would they pay?** | One avoided fake order a week saves about Rs 350. Four a month already cover the Rs 999/month Pro plan. The dashboard shows the "Rs saved" number so the seller can see it. |
+| **Why would they pay?** | One avoided fake order a week saves about Rs 350. Three a month (Rs 1,050) already cover the Rs 999/month Pro plan. The dashboard shows the "Rs saved" number so the seller can see it. |
 | **Why is it better than now?** | Paste a chat and the order is filled in within seconds, not typed by hand. Every order gets a customer confirmation link before it ships. A risk score flags repeat refusers and incomplete addresses, and confirmed orders export straight to a courier CSV. |
 
 ---
@@ -43,7 +43,7 @@ Both accounts belong to the same demo shop, **Zara's Closet** (Lahore), which ha
 | Role | Email | Password | What they can do |
 | --- | --- | --- | --- |
 | Owner (Zara Ahmed) | `owner@pakka.demo` | `pakka1234` | Everything: capture, edit, status, **delete orders**, **team**, **revenue numbers** |
-| Staff (Bilal Khan) | `staff@pakka.demo` | `pakka1234` | Capture and edit orders, move statuses. Cannot delete orders, manage the team, or see revenue. |
+| Staff (Bilal Khan) | `staff@pakka.demo` | `pakka1234` | Capture and edit orders, move statuses. Cannot delete orders, manage the team, see revenue or download the courier CSV. |
 
 You can also create your own shop at `/signup`. You become its owner and land on an empty dashboard.
 

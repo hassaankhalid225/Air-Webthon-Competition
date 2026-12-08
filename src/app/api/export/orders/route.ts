@@ -2,6 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, orders, type OrderStatus } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
+import { can } from "@/lib/permissions";
 import { formatPhone } from "@/lib/phone";
 import { isOrderStatus } from "@/lib/status";
 
@@ -34,6 +35,9 @@ function cell(value: string | number): string {
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return new Response("Please log in", { status: 401 });
+  if (!can(user, "order.export")) {
+    return new Response("Only the shop owner can download the courier sheet", { status: 403 });
+  }
 
   const url = new URL(request.url);
   const requested = (url.searchParams.get("status") ?? "confirmed")

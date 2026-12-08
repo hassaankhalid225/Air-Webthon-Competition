@@ -133,6 +133,7 @@ There are two logged-in roles and one public visitor. Roles are stored in `users
 | Delete orders (`order.delete`) | Yes | No (button disabled, server refuses) | No |
 | Manage the team (`team.manage`) | Yes | No (Team menu item hidden; if opened by URL the page is read-only and the server refuses changes) | No |
 | See cash collected / revenue (`revenue.view`) | Yes | No | No |
+| Download the courier CSV (`order.export`) | Yes | No | No |
 | See their own order, confirm, fix address, cancel | n/a | n/a | Yes, only for that one order and only while it is `new` or `awaiting` |
 
 The owner cannot be removed from the team (`src/app/app/team/actions.ts`). A removed staff member loses access on their next request, because the session code reads the user from the database every time (`src/lib/auth/session.ts`).
@@ -170,7 +171,7 @@ The only cost number in the code is the return cost: **`RTO_COST_PKR = 350`** (`
 | Pro | Rs 999 | **3 a month** | 3 × 350 = Rs 1,050 |
 | Business | Rs 2,499 | **8 a month** | 8 × 350 = Rs 2,800 |
 
-The landing page says "Four of those a month already cover Pro". That is a safe, rounded claim; the exact break-even is three.
+The landing page says the same: "Three of those a month (Rs 1,050) already cover Pro".
 
 Take the illustrative seller from the landing page: 60 orders a week, about 15 returns. If confirmation and risk checks stop even **one return a week**, that is about Rs 1,400 a month saved, more than the Pro price. Every avoided return after that is profit for the seller. The dashboard's **Rs saved** card shows this number so the seller can see the value for themselves.
 

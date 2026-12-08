@@ -61,7 +61,7 @@ flowchart LR
 | `/signup`, `/login` | Signed-out visitors (signed-in users are sent to `/app`) | `src/app/(auth)/` , `src/proxy.ts` |
 | `/app`, `/app/*` | Signed-in owner or staff | `src/app/app/layout.tsx` (`requireUser()`) |
 | `/c/[token]` | Anyone with the link (the customer). No login. | `src/app/c/[token]/page.tsx` |
-| `/api/export/orders` | Signed-in owner or staff | `src/app/api/export/orders/route.ts` |
+| `/api/export/orders` | Signed-in owner only (`order.export`) | `src/app/api/export/orders/route.ts` |
 
 **How "signed in" works.** `src/proxy.ts` only checks if the `pakka_session` cookie exists and redirects
 early. The real check is `requireUser()` in `src/lib/auth/session.ts`: it verifies the signed JWT and
@@ -716,6 +716,9 @@ Route: `src/app/api/export/orders/route.ts`. Button: on the Orders page header.
 
 - The button **Courier CSV (n)** appears when there are confirmed orders; `n` is the number of `confirmed`
   orders. With none, it is greyed out with the tooltip "No pakka orders to export yet".
+- **Owner only** (`order.export` in `src/lib/permissions.ts`). Staff see the button greyed out with the
+  tooltip "Only the shop owner can download the courier sheet", and the route answers `403` if staff
+  open the URL directly. The sheet holds every customer's phone and address in bulk.
 - **Default status is `confirmed` (Pakka) only**, so unconfirmed COD parcels never reach the courier
   sheet. The route also accepts `?status=confirmed,shipped` (comma list), but the app has no button for
   that today.
@@ -842,6 +845,7 @@ by the token and `customerCanAct()` instead.
 | `order.update`: move statuses, send pakka link, edit address and notes | Yes | Yes | No |
 | `order.delete`: delete an order | Yes | No | No |
 | `revenue.view`: Cash collected tile, Total spent column and stat | Yes | No | No |
+| `order.export`: download the courier CSV | Yes | No | No |
 | `team.manage`: add and remove staff | Yes | No | No |
 
 Actions that are **not** in `permissions.ts` but are controlled elsewhere:
@@ -850,7 +854,6 @@ Actions that are **not** in `permissions.ts` but are controlled elsewhere:
 | --- | :---: | :---: | :---: | --- |
 | See dashboard, orders, customers, Rs saved | Yes | Yes | No | `requireUser()` |
 | See Team page | Yes | Read-only (menu hidden) | No | `src/app/app/team/page.tsx` |
-| Download courier CSV | Yes | Yes | No | `getCurrentUser()` in the export route |
 | Confirm own order | No button | No button | Yes, while `new` / `awaiting` | `customerCanAct()` + token |
 | Fix own delivery address | (staff edit it on the order page) | (same) | Yes, while `new` / `awaiting` | `updateAddressAction` |
 | Cancel own order | (via Cancel order) | (via Cancel order) | Yes, while `new` / `awaiting` | `cancelOrderAction` |
@@ -875,7 +878,7 @@ A summary of every state that exists in the code.
 | Customer page `/c/[token]` | `c/[token]/loading.tsx`; button pending text | none | `c/[token]/not-found.tsx`; `c/[token]/error.tsx`; inline errors; "locked" message |
 | Customers | `customers/loading.tsx`, `customers/[id]/loading.tsx` | "No customers yet"; search empty; "No orders on record" | `customers/[id]/not-found.tsx`; global error |
 | Team | `team/loading.tsx`; "Adding…", "Removing…" | "Abhi sirf aap hain" | Banner + field errors |
-| Courier CSV | Browser download | Button greyed out when no pakka orders | `401` when signed out |
+| Courier CSV | Browser download | Button greyed out when no pakka orders | `401` when signed out, `403` for staff |
 
 Shared building blocks: `EmptyState`, `Skeleton`, `NoticeBanner`, `SubmitButton` (uses `useFormStatus`
 to lock itself while pending) and `ConfirmDialog` (native `<dialog>`), all in `src/components/ui/`.
